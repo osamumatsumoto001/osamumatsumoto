@@ -1,6 +1,9 @@
-"""English video renderer (voice: Kokoro bm_lewis). Long = 1920x1080, short = 1080x1920.
-Usage: python3 render.py scripts/ep01.json out_dir [--frames-only] [--only s03,s07]
-Pictures are drawn by code in a virtual 1000x700 space that is fitted into the art area.
+"""Video + figure engine for the blog-to-youtube skill (Japanese and English).
+Usage: python3 engine.py <scene.json> <out_dir> [--frames-only] [--only s03,s07]
+  scene.json: {"lang": "ja"|"en", "kind": "long"|"short", "id": ..., "scenes": [...]}  (see references/CATALOG.md)
+  long = 1920x1080, short = 1080x1920, 30 fps. Voice: ja = VOICEVOX 青山龍星 (VV_DIR), en = Kokoro bm_lewis (KOKORO_DIR).
+Pictures are drawn by code in a virtual 1000x700 space fitted into the art area. Re-running resumes: finished
+scene clips in out_dir/tmp_<id>/ are reused, so delete a clip to re-render only that scene.
 """
 import json, math, os, re, subprocess, sys, wave, io, hashlib
 import numpy as np
@@ -37,6 +40,7 @@ def clamp(x): return max(0.0, min(1.0, x))
 def smooth(x): x = clamp(x); return x * x * (3 - 2 * x)
 def out_cubic(x): x = clamp(x); return 1 - (1 - x) ** 3
 def out_back(x, k=1.6): x = clamp(x); return 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2
+LANG = ["en"]
 DUR = [10.0]; CUES = [[]]; LEAD = 0.3; SIG = []; LIVE = [False]
 def at(t, start=0.0, d=0.8, fn=None):
     v = (fn or out_cubic)((t * DUR[0] - start * DUR[0] - LEAD) / d); SIG.append(round(v, 3)); return v
@@ -126,7 +130,27 @@ class Canvas:
             self.d.rounded_rectangle([self.P(cx - h * 0.2, top), self.P(cx + h * 0.2, by)], radius=int(self.k(h * 0.12)), fill=c)
         return (cx, top - 1.3 * r)
 
+NO_START = "、。，．・：；？！」』）〕】ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ々"
+def is_cjk(s): return bool(re.search(r"[\u3040-\u30ff\u3400-\u9fff]", s)) and not re.search(r"[A-Za-z]{3,}\s+[A-Za-z]{3,}", s)
+def wrap_cjk(s, f, maxw):
+    """Japanese: break by width, prefer just after 、/。, never start a line with closing punctuation or small kana."""
+    lines, cur = [], ""
+    for ch in s:
+        if f.getlength(cur + ch) <= maxw or not cur:
+            cur += ch; continue
+        cut = len(cur)
+        for k in range(len(cur) - 1, max(0, len(cur) - 8), -1):   # look back a few chars for a comma
+            if cur[k] in "、，": cut = k + 1; break
+        head, tail = cur[:cut], cur[cut:] + ch
+        while tail and tail[0] in NO_START: head += tail[0]; tail = tail[1:]
+        lines.append(head); cur = tail
+    if cur:
+        if lines and all(c in NO_START for c in cur): lines[-1] += cur
+        else: lines.append(cur)
+    return lines
+
 def wrap_words(s, f, maxw):
+    if is_cjk(s): return wrap_cjk(s, f, maxw)
     words = s.split(); lines, cur = [], ""
     for w in words:
         t = (cur + " " + w).strip()
@@ -592,10 +616,10 @@ def draw_visual(c, t, vis):
     else: TEMPLATES.get(tpl, T_text_card)(c, t, p)
 
 # ---------- overlay (1x, on the zoomed art) ----------
-LABELS = {"prior_work": "Prior work", "author": "My view"}
+LABELS = {"en": {"prior_work": "Prior work", "author": "My view"}, "ja": {"prior_work": "先行研究", "author": "私の考え"}}
 def overlay(im, sc, t, sub, kind):
     d = ImageDraw.Draw(im)
-    lab = LABELS.get(sc["claim_type"])
+    lab = LABELS[LANG[0]].get(sc["claim_type"])
     if lab:
         f = font(SANS_M, 30 if kind == "long" else 34); w = f.getlength(lab) + 56; x, y = L.label
         d.rounded_rectangle([x, y, x + w, y + 60], radius=30, outline=AI, width=3); d.text((x + w / 2, y + 31), lab, font=f, fill=AI, anchor="mm")
@@ -622,23 +646,34 @@ def kokoro():
     global _k
     if _k is None:
         from kokoro_onnx import Kokoro
-        D = os.environ.get("KOKORO_DIR", "/home/claude/kokoro")
+        D = os.environ.get("KOKORO_DIR", os.path.expanduser("~/kokoro"))
         _k = Kokoro(f"{D}/kokoro-v1.0.onnx", f"{D}/voices-v1.0.bin")
     return _k
 VOICE = os.environ.get("VOICE", "bm_lewis"); SPEED = float(os.environ.get("SPEED", "0.95"))
+JA_STYLE = int(os.environ.get("VOICE_STYLE", "13"))   # 青山龍星: 13 = normal, 84 = しっとり
 SPLIT = re.compile(r"(?:(?<=[.?!])|(?<=[.?!][\u201d\u2019\"']))\s+(?=[A-Z\"'(\u201c\u2018])")
-def sentences(s): return [x.strip() for x in SPLIT.split(s.strip()) if x.strip()]
-def tts(text):
-    x, sr = kokoro().create(text, voice=VOICE, speed=SPEED, lang="en-gb" if VOICE.startswith("b") else "en-us")
+def sentences(s):
+    if LANG[0] == "ja": return [x.strip() for x in re.split(r"(?<=[。？！])", s.strip()) if x.strip()]
+    return [x.strip() for x in SPLIT.split(s.strip()) if x.strip()]
+def _resample(x, sr):
     t_new = np.arange(int(len(x) * 48000 / sr)) * sr / 48000
-    return np.interp(t_new, np.arange(len(x)), x).astype(np.float32), 48000
+    return np.interp(t_new, np.arange(len(x)), x).astype(np.float32)
+def tts(text):
+    if LANG[0] == "ja":
+        sys.path.insert(0, os.environ.get("VV_DIR", os.path.expanduser("~/vv"))); import vv
+        with wave.open(io.BytesIO(vv.tts(text, JA_STYLE)), "rb") as w:
+            sr = w.getframerate(); x = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768.0
+        return _resample(x, sr), 48000
+    x, sr = kokoro().create(text, voice=VOICE, speed=SPEED, lang="en-gb" if VOICE.startswith("b") else "en-us")
+    return _resample(x, sr), 48000
 GAP = 0.32
 def tts_scene(sc, cache_dir):
     disp = sentences(sc["narration"]); rd = sentences(sc.get("tts_text") or sc["narration"])
     if len(rd) != len(disp): rd = disp
     parts, chunks = [], []
     for dsp, r in zip(disp, rd):
-        key = os.path.join(cache_dir, hashlib.md5(f"{VOICE}|{SPEED}|{r}".encode()).hexdigest() + ".npy")
+        tag = f"ja|{JA_STYLE}" if LANG[0] == "ja" else f"{VOICE}|{SPEED}"
+        key = os.path.join(cache_dir, hashlib.md5(f"{tag}|{r}".encode()).hexdigest() + ".npy")
         if os.path.exists(key): x = np.load(key)
         else: x, _ = tts(r); np.save(key, x)
         chunks.append((dsp, len(x) / 48000)); parts += [x, np.zeros(int(48000 * GAP), np.float32)]
@@ -694,7 +729,7 @@ def main():
     global L
     src, out = sys.argv[1], sys.argv[2]; frames_only = "--frames-only" in sys.argv
     only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
-    data = json.load(open(src)); kind = data.get("kind", "long"); L = Layout(kind)
+    data = json.load(open(src)); kind = data.get("kind", "long"); L = Layout(kind); LANG[0] = data.get("lang", "en")
     os.makedirs(out, exist_ok=True); tmp = os.path.join(out, "tmp_" + data["id"]); os.makedirs(tmp, exist_ok=True)
     cache = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tts_cache"); os.makedirs(cache, exist_ok=True)
     voice, timeline = [], []
