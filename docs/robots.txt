@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://appleapfel001-dot.github.io/osamumatsumoto/sitemap.xml

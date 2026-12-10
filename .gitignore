@@ -1,0 +1,3 @@
+build_figs/
+__pycache__/
+*.pyc

@@ -1,0 +1,76 @@
+/* VOICE: 静かな論考の紙面。読むことに集中できる、余白の多い誌面
+   IDEA: 薄い紙に墨で刷った小冊子。差し色は藍の一色だけ（動画と同じ）
+   PICTURE: 記事の要所に、動画と同じ線画の図版を挿す
+   COLOUR/TYPE: 紙 #F4F0E6、墨 #2B2B2B、藍 #23395B。和文は Noto Serif JP、欧文は Source Serif 4、UI は Noto Sans JP
+   LAYOUT: 一段組。本文は和文40字・欧文68字前後。見出しの前に広い余白 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f0e6,#17191e);--paper:light-dark(#f4f0e6,#f1ede2);--ink:light-dark(#2b2b2b,#e9e5da);--soft:light-dark(#77736b,#a29e94);
+  --ai:light-dark(#23395b,#a9bfe2);--line:light-dark(#dcd5c5,#33373f);--card:light-dark(#faf7f0,#1f2228)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;font:17px/1.9 "Noto Serif JP","Source Serif 4",Georgia,serif}
+body.en{font-family:"Source Serif 4",Georgia,"Noto Serif JP",serif;line-height:1.7;font-size:18px}
+a{color:var(--ai);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--ai);outline-offset:3px;border-radius:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header / footer */
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;max-width:1040px;margin:0 auto;padding:22px max(5vw,18px) 0}
+.brand{font:700 21px/1.3 "Noto Serif JP","Source Serif 4",serif;color:var(--ink);text-decoration:none;letter-spacing:.04em}
+.nav{display:flex;flex-wrap:wrap;gap:4px 18px;font:500 14px/1.6 "Noto Sans JP",system-ui,sans-serif}
+.nav a{color:var(--soft);text-decoration:none;padding:10px 0;min-height:44px;display:inline-flex;align-items:center}
+.nav a:hover,.nav a[aria-current]{color:var(--ink)}
+.lang{border:1px solid var(--line);border-radius:99px;padding:6px 14px!important;min-height:36px!important;align-self:center}
+.foot{max-width:1040px;margin:96px auto 0;padding:28px max(5vw,18px) 48px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;font:14px/1.7 "Noto Sans JP",system-ui,sans-serif;color:var(--soft)}
+.foot a{color:var(--soft)}
+
+/* index */
+.hero{max-width:1040px;margin:0 auto;padding:clamp(28px,6vw,72px) max(5vw,18px) 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font:700 clamp(32px,4.6vw,50px)/1.15 "Noto Serif JP","Source Serif 4",serif;margin:0 0 14px;text-wrap:balance}
+.hero p{margin:0;color:var(--soft);font-size:16px;max-width:30em}
+.hero img{width:100%;height:auto;display:block;border-radius:14px;background:var(--paper)}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.hero img{order:-1}}
+.list{max-width:1040px;margin:0 auto;padding:24px max(5vw,18px) 0}
+.list h2{font:500 14px/1.6 "Noto Sans JP",system-ui,sans-serif;color:var(--soft);margin:0 0 6px;letter-spacing:.06em}
+.post{display:block;padding:26px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.post:last-child{border-bottom:1px solid var(--line)}
+.post time{font:500 13px/1.6 "Noto Sans JP",system-ui,sans-serif;color:var(--soft);white-space:nowrap}
+.post h3{font:700 clamp(22px,2.6vw,28px)/1.35 "Noto Serif JP","Source Serif 4",serif;margin:4px 0 8px;color:var(--ink);text-wrap:balance}
+.post p{margin:0;color:var(--soft);font-size:16px;max-width:46em}
+.post:hover h3{color:var(--ai)}
+
+/* article */
+.article{max-width:calc(40em + 2*max(5vw,18px));margin:0 auto;padding:clamp(36px,7vw,88px) max(5vw,18px) 0}
+body.en .article{max-width:calc(36em + 2*max(5vw,18px))}
+.article header{margin-bottom:40px}
+.article h1{font:700 clamp(28px,4.2vw,44px)/1.3 "Noto Serif JP","Source Serif 4",serif;margin:0 0 18px;text-wrap:balance}
+body.en .article h1{line-height:1.15}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font:500 14px/1.6 "Noto Sans JP",system-ui,sans-serif;color:var(--soft)}
+.meta a{color:var(--ai)}
+.toc{margin:32px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.toc summary{cursor:pointer;padding:12px 18px;font:500 15px/1.6 "Noto Sans JP",system-ui,sans-serif;min-height:44px;display:flex;align-items:center}
+.toc ol{margin:0;padding:0 18px 16px 2.4em;font:15px/1.9 "Noto Sans JP",system-ui,sans-serif}
+.toc a{color:var(--ink);text-decoration:none}.toc a:hover{color:var(--ai);text-decoration:underline}
+.body h2{font:700 clamp(21px,2.4vw,25px)/1.45 "Noto Serif JP","Source Serif 4",serif;margin:3.2em 0 1em;padding-top:.2em;text-wrap:balance}
+.body p{margin:0 0 1.35em;text-align:justify;text-justify:inter-character;hanging-punctuation:allow-end}
+body.en .body p{text-align:left;hyphens:auto}
+.body p.q{margin:0 0 .5em;padding-left:1em;border-left:3px solid var(--line)}
+figure{margin:2.4em calc(-1*min(4vw,48px)) 2.6em}
+figure img{width:100%;height:auto;display:block;border-radius:14px;background:var(--paper)}
+figcaption{margin:12px min(4vw,48px) 0;font:14px/1.7 "Noto Sans JP",system-ui,sans-serif;color:var(--soft)}
+@media(max-width:600px){figure{margin-inline:0}figcaption{margin-inline:0}}
+.endnav{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;font:500 15px/1.6 "Noto Sans JP",system-ui,sans-serif}
+.comments{margin-top:56px}
+.comments h2{font:700 20px/1.5 "Noto Serif JP","Source Serif 4",serif;margin:0 0 16px}
+.comments .pending{font:14px/1.7 "Noto Sans JP",system-ui,sans-serif;color:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:18px}
+
+/* language chooser */
+.choose{min-height:100vh;display:grid;place-items:center;padding:24px}
+.choose .box{display:grid;gap:22px;text-align:center;max-width:520px}
+.choose img{width:min(100%,420px);margin:0 auto;border-radius:14px}
+.choose h1{font:700 30px/1.3 "Noto Serif JP","Source Serif 4",serif;margin:0}
+.choose .langs{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.choose .langs a{min-height:48px;padding:12px 26px;border:1px solid var(--ai);border-radius:99px;text-decoration:none;font:500 16px/1.4 "Noto Sans JP",system-ui,sans-serif}
+.choose .langs a:hover{background:var(--ai);color:var(--bg)}
