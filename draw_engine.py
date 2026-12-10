@@ -731,7 +731,7 @@ def main():
     only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     data = json.load(open(src)); kind = data.get("kind", "long"); L = Layout(kind); LANG[0] = data.get("lang", "en")
     os.makedirs(out, exist_ok=True); tmp = os.path.join(out, "tmp_" + data["id"]); os.makedirs(tmp, exist_ok=True)
-    cache = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tts_cache"); os.makedirs(cache, exist_ok=True)
+    cache = os.environ.get("TTS_CACHE", os.path.expanduser("~/.cache/blog-to-youtube/tts")); os.makedirs(cache, exist_ok=True)
     voice, timeline = [], []
     for sc in data["scenes"]:
         a, sr, ch = tts_scene(sc, cache); voice.append(a); timeline.append((sc, len(a) / sr, ch))
